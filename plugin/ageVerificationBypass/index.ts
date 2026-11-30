@@ -12,7 +12,7 @@
 import { definePluginSettings, Settings } from "@api/Settings";
 import { User } from "@vencord/discord-types";
 import definePlugin, { OptionType } from "@utils/types";
-import { FluxDispatcher, UserStore } from "@webpack/common";
+import { ChannelStore, FluxDispatcher, GuildStore, UserStore } from "@webpack/common";
 
 import { maybeShowConsent, ResetIntro } from "./consent";
 import managedStyle from "./consent.css?managed";
@@ -25,12 +25,9 @@ const ADULT = 3;
 /** the build the server needs to see so it stops blocking */
 const OLD_BUILD = "6000";
 
-/** endpoints that still check the client version. everything else answers as newest */
-const NEEDS_OLD = ["/channels/", "/guilds/", "/users/@me", "/read-states/"];
-
 /** strips the origin, the header is built after the url is absolute */
 function pathOf(url: string) {
-    if (!url.startsWith("http")) return url;
+    if (!url.startsWith("http")) return url.split(/[?#]/)[0];
     try {
         return new URL(url).pathname.replace(/^\/api\/v\d+/, "");
     } catch {
@@ -38,10 +35,82 @@ function pathOf(url: string) {
     }
 }
 
+/** guild nsfw levels: 1 explicit, 3 age restricted. 0 default, 2 safe */
+function guildIsNsfw(guild: any) {
+    return guild?.nsfwLevel === 1 || guild?.nsfwLevel === 3;
+}
+
+function channelIsNsfw(id: string) {
+    try {
+        const channel = ChannelStore.getChannel(id);
+        if (!channel) return false;
+
+        if (channel.nsfw) return true;
+
+        // threads carry the flag on the parent
+        if (channel.parent_id) {
+            const parent = ChannelStore.getChannel(channel.parent_id);
+            if (parent?.nsfw) return true;
+        }
+
+        // stage is age gated by itself
+        if (typeof channel.isGuildStageVoice === "function" && channel.isGuildStageVoice()) return true;
+    } catch { }
+
+    return false;
+}
+
+// only the things discord actually asks age verification for
+function needsOldBuild(path: string, method: string, url: string) {
+    method = (method || "GET").toUpperCase();
+
+    // privacy: image blur, dm requests, view nsfw guilds
+    if (path.startsWith("/users/@me/settings")) return true;
+
+    // accepting an invite, target server may be nsfw
+    if (method !== "GET" && /^\/invites\/[^/]+$/.test(path)) return true;
+
+    // stage: join, speak, allow speakers
+    if (/^\/guilds\/\d+\/voice-states\//.test(path)) return true;
+
+    // search in an nsfw channel
+    if (path.endsWith("/messages/search")) {
+        try {
+            const channelId = new URL(url, "https://discord.com").searchParams.get("channel_id");
+            if (channelId && channelIsNsfw(channelId)) return true;
+        } catch { }
+    }
+
+    const chan = path.match(/^\/channels\/(\d+)/);
+    if (chan) {
+        if (channelIsNsfw(chan[1])) return true;
+
+        // channel edit, this is where nsfw gets turned on
+        if (method !== "GET" && /^\/channels\/\d+$/.test(path)) return true;
+
+        return false;
+    }
+
+    const guild = path.match(/^\/guilds\/(\d+)/);
+    if (guild) {
+        let nsfw = false;
+        try { nsfw = guildIsNsfw(GuildStore.getGuild(guild[1])); } catch { }
+        if (nsfw) return true;
+
+        // server edit, this is where nsfw gets turned on
+        if (method !== "GET" && /^\/guilds\/\d+$/.test(path)) return true;
+
+        // joining by guild id
+        if (method !== "GET" && /^\/guilds\/\d+\/members\/@me$/.test(path)) return true;
+    }
+
+    return false;
+}
+
 const settings = definePluginSettings({
     spoofClientBuild: {
         type: OptionType.BOOLEAN,
-        description: "bypass part 1: old client build on message endpoints. turning it off breaks history and sending in nsfw channels",
+        description: "bypass part 1: old client build, only on age gated stuff. turning it off breaks history and sending in nsfw channels",
         default: true,
         restartNeeded: true
     },
@@ -100,7 +169,7 @@ export default definePlugin({
             predicate: () => settings.store.spoofClientBuild,
             replacement: {
                 match: /(\i)\.set\("X-Super-Properties",(\i)\)/,
-                replace: "$1.set(\"X-Super-Properties\",$self.superProps($1.url,$2))"
+                replace: "$1.set(\"X-Super-Properties\",$self.superProps($1.url,$1.method,$2))"
             }
         },
         {
@@ -115,12 +184,11 @@ export default definePlugin({
     ],
 
     // picks the build number for one request, keeps the real one when possible
-    superProps(url: string | undefined, encoded: string) {
+    superProps(url: string | undefined, method: string | undefined, encoded: string) {
         if (!settings.store.spoofClientBuild || !encoded) return encoded;
         if (!url) return encoded;
 
-        const path = pathOf(url);
-        if (!NEEDS_OLD.some(prefix => path.startsWith(prefix))) return encoded;
+        if (!needsOldBuild(pathOf(url), method || "GET", url)) return encoded;
 
         try {
             const data = JSON.parse(decode(encoded));

@@ -12,7 +12,7 @@ found the `User` constructor. ready and user_update both build a `User` from raw
 
 same chunk has the order:
 
-`1 unverified, 2 verified teen, 3 verified adult, 4 inferred adult, 5 inferred teen, 99999 pending`
+`1 unverified, 2 verified teen, 3 verified adult, 4 inferred adult, 5 inferred teen, 99999 client only pending`
 
 3 = confirmed adult, so 3
 
@@ -34,7 +34,17 @@ match: /(\i)\.set\("X-Super-Properties",(\i)\)/
 replace: $1.set("X-Super-Properties",$self.superProps($1.url,$2))
 ```
 
-`superProps` keeps the real build and swaps `client_build_number` to 6000 only for `/channels/`, `/guilds/`, `/users/@me`, `/read-states/`. everything else (quests, apps, etc) sees the newest build the client actually loads
+`superProps` keeps the real build and swaps `client_build_number` to 6000 only when the request needs it:
+
+- nsfw or stage channel, any method. threads use the parent flag
+- channel edit and guild edit, that is where nsfw gets turned on
+- nsfw guild (`nsfwLevel` 1 or 3), any method
+- invite accept and guild member join
+- stage voice states (join, speak, allow speaker)
+- `/users/@me/settings` and `/users/@me/settings-proto/*` (image blur, dm requests)
+- search with a `channel_id` of an nsfw channel
+
+everything else (quests, apps, dms, normal channels) sees the newest build the client actually loads
 
 **5. start / stop**
 

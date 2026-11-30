@@ -55,7 +55,7 @@ after any of these: settings - vencord - plugins - turn on `AgeVerificationBypas
 
 **settings**
 
-- `spoofClientBuild` - old client build on message endpoints
+- `spoofClientBuild` - old client build, only on age gated stuff
 - `spoofAgeStatus` - adult status
 
 both need restart

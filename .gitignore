@@ -1,7 +1,7 @@
 dist/
 node_modules/
 *.zip
-!installer/dist.zip
-!age-verification-bypass-vencord.zip
 .vscode/
 .idea/
+docs/discord-age-verification-code.md
+docs/discord-age-verification-dump.json
