@@ -16,6 +16,7 @@ import { ChannelStore, FluxDispatcher, GuildStore, UserStore } from "@webpack/co
 
 import { maybeShowConsent, ResetIntro } from "./consent";
 import managedStyle from "./consent.css?managed";
+import { checkForUpdate } from "./update";
 
 const NAME = "AgeVerificationBypass";
 
@@ -129,6 +130,16 @@ const settings = definePluginSettings({
         default: true,
         restartNeeded: true
     },
+    checkUpdates: {
+        type: OptionType.BOOLEAN,
+        description: "check github for a new version on start and show a small window",
+        default: true
+    },
+    vencordSource: {
+        type: OptionType.STRING,
+        description: "vencord source path, only needed if automatic detection fails",
+        default: ""
+    },
     resetIntro: {
         type: OptionType.COMPONENT,
         description: "bring the first launch window back",
@@ -221,7 +232,7 @@ export default definePlugin({
     },
 
     start() {
-        void maybeShowConsent();
+        void maybeShowConsent().then(() => checkForUpdate());
 
         if (!settings.store.spoofAgeStatus || spoofed) return;
 

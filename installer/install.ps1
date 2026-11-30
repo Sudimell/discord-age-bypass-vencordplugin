@@ -56,4 +56,5 @@ if (Test-Path $settings) {
     [IO.File]::WriteAllText($settings, ($json | ConvertTo-Json -Depth 64), (New-Object Text.UTF8Encoding($false)))
 }
 
+[IO.File]::WriteAllText((Join-Path $vcd "ageVerificationBypass-source.txt"), (Resolve-Path $VencordPath).Path, (New-Object Text.UTF8Encoding($false)))
 Write-Host "installed"
