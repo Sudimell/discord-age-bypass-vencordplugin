@@ -110,8 +110,17 @@ function needsOldBuild(path: string, method: string, url: string) {
 const settings = definePluginSettings({
     spoofClientBuild: {
         type: OptionType.BOOLEAN,
-        description: "bypass part 1: old client build, only on age gated stuff. turning it off breaks history and sending in nsfw channels",
+        description: "bypass part 1: old client build. turning it off breaks history and sending in nsfw channels",
         default: true,
+        restartNeeded: true
+    },
+    spoofMode: {
+        type: OptionType.SELECT,
+        description: "how the old build goes out. packets: latest client everywhere, 6k only on age gated requests. forced: whole client as 6k, can break quests and voice. restart to apply",
+        options: [
+            { label: "packets (latest client, 6k only on age gated stuff)", value: "packets", default: true },
+            { label: "forced (whole client as 6k)", value: "forced" }
+        ],
         restartNeeded: true
     },
     spoofAgeStatus: {
@@ -173,6 +182,15 @@ export default definePlugin({
             }
         },
         {
+            // forced: whole client as 6k, gateway identify too
+            find: "client_build_number",
+            predicate: () => settings.store.spoofClientBuild && settings.store.spoofMode === "forced",
+            replacement: {
+                match: /isNaN\((\i)=parseInt\("\d+",10\)\)\|\|\((\i)\.client_build_number=\1\)/,
+                replace: "isNaN($1=parseInt(\"6000\",10))||($2.client_build_number=$1)"
+            }
+        },
+        {
             // user spoof. ready + user_update go thru here
             find: "this.nsfwAllowed=",
             predicate: () => settings.store.spoofAgeStatus,
@@ -188,7 +206,9 @@ export default definePlugin({
         if (!settings.store.spoofClientBuild || !encoded) return encoded;
         if (!url) return encoded;
 
-        if (!needsOldBuild(pathOf(url), method || "GET", url)) return encoded;
+        // forced skips the path check and sends 6k everywhere
+        const forced = settings.store.spoofMode === "forced";
+        if (!forced && !needsOldBuild(pathOf(url), method || "GET", url)) return encoded;
 
         try {
             const data = JSON.parse(decode(encoded));

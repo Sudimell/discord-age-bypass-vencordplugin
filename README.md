@@ -55,16 +55,17 @@ after any of these: settings - vencord - plugins - turn on `AgeVerificationBypas
 
 **settings**
 
-- `spoofClientBuild` - old client build, only on age gated stuff
-- `spoofAgeStatus` - adult status
+- `spoofClientBuild` - old client build, part 1 of the bypass
+- `spoofMode` - `packets` (latest client, 6k only on age gated stuff) or `forced` (whole client as 6k)
+- `spoofAgeStatus` - adult status, part 2
 
-both need restart
+all need restart
 
 **breaks**
 
 - 🇬🇧 🇦🇺 🇧🇷 - dont work with the bypass, need vpn
 - stage talk
-- quests
+- `forced` mode can make newer stuff act up
 
 **support the author**
 

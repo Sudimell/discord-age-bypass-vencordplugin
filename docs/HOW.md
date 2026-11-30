@@ -46,6 +46,13 @@ replace: $1.set("X-Super-Properties",$self.superProps($1.url,$2))
 
 everything else (quests, apps, dms, normal channels) sees the newest build the client actually loads
 
+`spoofMode` picks between two ways of doing that:
+
+- `packets` (default): the list above. the client keeps its real build, 6k goes out only on those requests
+- `forced`: patches the super properties builder itself, so `client_build_number` is 6000 everywhere, gateway and telemetry included. the per request list is skipped. `native_build_number` stays real
+
+forced is the old etsycom trick, one number for everything. packets is safer, because new features still see the build they expect
+
 **5. start / stop**
 
 `start()` sets the same fields on the live current user and fires `CURRENT_USER_UPDATE`, so the store rebuilds and ui redraws. patches only come off on restart, so `stop()` just resets a flag
@@ -60,4 +67,4 @@ fresh nsfw channel, count messages before and after `fetchMessages`. unverified 
 
 **8. limits**
 
-uk, au, br check on the server, vpn needed. stage talk breaks on accept. quests keep the new build
+uk, au, br check on the server, vpn needed. stage talk breaks on accept. `forced` sends 6k everywhere, so some newer features may complain
