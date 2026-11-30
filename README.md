@@ -58,8 +58,14 @@ after any of these: settings - vencord - plugins - turn on `AgeVerificationBypas
 - `spoofClientBuild` - old client build, part 1 of the bypass
 - `spoofMode` - `packets` (latest client, 6k only on age gated stuff) or `forced` (whole client as 6k)
 - `spoofAgeStatus` - adult status, part 2
+- `checkUpdates` - check for updates on start
+- `vencordSource` - only needed if the updater cant find your vencord source
 
-all need restart
+the spoof settings need restart
+
+**updates**
+
+the update window downloads the release, builds vencord and restarts discord. it keeps backups and your settings. needs windows, a vencord source checkout and pnpm. you can turn checks off in the window or settings.
 
 **breaks**
 
