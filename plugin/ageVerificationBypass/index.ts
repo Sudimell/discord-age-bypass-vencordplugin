@@ -164,7 +164,7 @@ export default definePlugin({
     name: "AgeVerificationBypass",
     description: "hides the age wall in discord. spoofs you as adult and sends an old client build where the api still checks it",
     authors: [
-        { name: "Sudimell", id: 601447059115081759n },
+        { name: "sudimell", id: 601447059115081759n },
         { name: "helloyanis", id: 336458121180610560n }
     ],
     settings,
