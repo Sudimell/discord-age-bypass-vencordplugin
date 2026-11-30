@@ -27,14 +27,14 @@ every ready and user_update now lands adult, reconnect included. no ws shadow, n
 
 **4. server side**
 
-grep `client_build_number`, it sits in the `X-Super-Properties` builder next to `parseInt("681709")`
+grep `X-Super-Properties`. it is built once, but the header is set per request in prepareRequest, right after the url goes absolute
 
 ```
-match: parseInt("\d+",10) ... client_build_number
-replace: parseInt("6000",10)
+match: /(\i)\.set\("X-Super-Properties",(\i)\)/
+replace: $1.set("X-Super-Properties",$self.superProps($1.url,$2))
 ```
 
-sent inside `X-Super-Properties` with every api call, server thinks the client is old and does not gate
+`superProps` keeps the real build and swaps `client_build_number` to 6000 only for `/channels/`, `/guilds/`, `/users/@me`, `/read-states/`. everything else (quests, apps, etc) sees the newest build the client actually loads
 
 **5. start / stop**
 
@@ -50,4 +50,4 @@ fresh nsfw channel, count messages before and after `fetchMessages`. unverified 
 
 **8. limits**
 
-uk, au, br check on the server, vpn needed. stage talk breaks on accept. old build hides quests
+uk, au, br check on the server, vpn needed. stage talk breaks on accept. quests keep the new build

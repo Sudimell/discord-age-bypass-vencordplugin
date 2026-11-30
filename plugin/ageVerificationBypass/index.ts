@@ -22,10 +22,26 @@ const NAME = "AgeVerificationBypass";
 /** adult */
 const ADULT = 3;
 
+/** the build the server needs to see so it stops blocking */
+const OLD_BUILD = "6000";
+
+/** endpoints that still check the client version. everything else answers as newest */
+const NEEDS_OLD = ["/channels/", "/guilds/", "/users/@me", "/read-states/"];
+
+/** strips the origin, the header is built after the url is absolute */
+function pathOf(url: string) {
+    if (!url.startsWith("http")) return url;
+    try {
+        return new URL(url).pathname.replace(/^\/api\/v\d+/, "");
+    } catch {
+        return url;
+    }
+}
+
 const settings = definePluginSettings({
     spoofClientBuild: {
         type: OptionType.BOOLEAN,
-        description: "bypass part 1: old client build. turning it off breaks history and sending in nsfw channels",
+        description: "bypass part 1: old client build on message endpoints. turning it off breaks history and sending in nsfw channels",
         default: true,
         restartNeeded: true
     },
@@ -52,9 +68,23 @@ function applySpoof(user: User) {
     FluxDispatcher.dispatch({ type: "CURRENT_USER_UPDATE", user: { ...user } });
 }
 
+function decode(b64: string) {
+    const raw = atob(b64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+}
+
+function encode(text: string) {
+    const bytes = new TextEncoder().encode(text);
+    let raw = "";
+    for (const b of bytes) raw += String.fromCharCode(b);
+    return btoa(raw);
+}
+
 export default definePlugin({
     name: "AgeVerificationBypass",
-    description: "hides the age wall in discord. spoofs you as adult and sends an old client build so messages load and send",
+    description: "hides the age wall in discord. spoofs you as adult and sends an old client build where the api still checks it",
     authors: [
         { name: "helloyanis", id: 336458121180610560n },
         { name: "Sudimell", id: 601447059115081759n }
@@ -64,12 +94,13 @@ export default definePlugin({
 
     patches: [
         {
-            // client spoof. no it = no messages
-            find: "native_build_number",
+            // header per request instead of once at boot, so quests and the rest see the new build
+            find: "\"X-Super-Properties\"",
+            all: true,
             predicate: () => settings.store.spoofClientBuild,
             replacement: {
-                match: /isNaN\((\i)=parseInt\("\d+",10\)\)\|\|\((\i)\.client_build_number=\1\)/,
-                replace: "isNaN($1=parseInt(\"6000\",10))||($2.client_build_number=$1)"
+                match: /(\i)\.set\("X-Super-Properties",(\i)\)/,
+                replace: "$1.set(\"X-Super-Properties\",$self.superProps($1.url,$2))"
             }
         },
         {
@@ -82,6 +113,24 @@ export default definePlugin({
             }
         }
     ],
+
+    // picks the build number for one request, keeps the real one when possible
+    superProps(url: string | undefined, encoded: string) {
+        if (!settings.store.spoofClientBuild || !encoded) return encoded;
+        if (!url) return encoded;
+
+        const path = pathOf(url);
+        if (!NEEDS_OLD.some(prefix => path.startsWith(prefix))) return encoded;
+
+        try {
+            const data = JSON.parse(decode(encoded));
+            if (String(data.client_build_number) === OLD_BUILD) return encoded;
+            data.client_build_number = Number(OLD_BUILD);
+            return encode(JSON.stringify(data));
+        } catch {
+            return encoded;
+        }
+    },
 
     start() {
         void maybeShowConsent();
