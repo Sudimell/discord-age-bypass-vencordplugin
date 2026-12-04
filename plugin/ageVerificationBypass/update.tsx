@@ -17,7 +17,7 @@ const REPO = "Sudimell/discord-age-bypass-vencordplugin";
 const Native = VencordNative.pluginHelpers.AgeVerificationBypass as PluginNative<typeof import("./native")>;
 
 /** bump when the plugin changes */
-export const VERSION = "1.0.2";
+export const VERSION = "1.0.3";
 
 const rule = { borderTop: "1px solid var(--background-modifier-accent)", margin: "16px 0" };
 

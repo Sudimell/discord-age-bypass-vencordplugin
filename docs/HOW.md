@@ -1,5 +1,7 @@
 # how it works
 
+> historical notes: the method described below was patched and is no longer included in the plugin. the current plugin only shows a notice and checks for updates.
+
 upstream had two files: one rewrote ws packets, one rewrote headers. in vencord both are patches
 
 **1. find where user data lands**

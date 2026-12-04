@@ -1,6 +1,7 @@
 # discord-age-bypass-vencordplugin
 
-Bypasses forced age verification by using vencord plugin
+the bypass method got patched. the plugin doesnt bypass anything right now.
+im gonna try to find a new method with helloyanis. for now it shows a one-time notice and checks for updates.
 
 ## HUUUUUUUUUUGE thanks to for making this possible
 
@@ -55,23 +56,12 @@ after any of these: settings - vencord - plugins - turn on `AgeVerificationBypas
 
 **settings**
 
-- `spoofClientBuild` - old client build, part 1 of the bypass
-- `spoofMode` - `packets` (latest client, 6k only on age gated stuff) or `forced` (whole client as 6k)
-- `spoofAgeStatus` - adult status, part 2
 - `checkUpdates` - check for updates on start
 - `vencordSource` - only needed if the updater cant find your vencord source
-
-the spoof settings need restart
 
 **updates**
 
 the update window downloads the release, builds vencord and restarts discord. it keeps backups and your settings. needs windows, a vencord source checkout and pnpm. you can turn checks off in the window or settings.
-
-**breaks**
-
-- 🇬🇧 🇦🇺 🇧🇷 - dont work with the bypass, need vpn
-- stage talk
-- `forced` mode can make newer stuff act up
 
 **support the author**
 

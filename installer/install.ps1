@@ -50,9 +50,9 @@ if (Test-Path $settings) {
     if (-not $json.PSObject.Properties["plugins"]) {
         $json | Add-Member -NotePropertyName plugins -NotePropertyValue ([pscustomobject]@{})
     }
-    $json.plugins | Add-Member -NotePropertyName $key -NotePropertyValue ([pscustomobject]@{
-        enabled = $true; spoofClientBuild = $true; spoofAgeStatus = $true
-    }) -Force
+    if (-not $json.plugins.PSObject.Properties[$key]) {
+        $json.plugins | Add-Member -NotePropertyName $key -NotePropertyValue ([pscustomobject]@{ enabled = $true })
+    }
     [IO.File]::WriteAllText($settings, ($json | ConvertTo-Json -Depth 64), (New-Object Text.UTF8Encoding($false)))
 }
 
